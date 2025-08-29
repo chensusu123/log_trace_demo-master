@@ -1,0 +1,187 @@
+# E-commerce API接口测试文件
+# 使用方法:
+# - 在VS Code中安装REST Client扩展
+# - 在JetBrains IDE中可直接运行
+# - 点击每个请求上方的"Send Request"来测试
+
+### 配置变量
+@userService = http://localhost:8081
+@productService = http://localhost:8082
+@orderService = http://localhost:8083
+
+# 注意: 请先运行用户注册和登录，获取token后再测试需要认证的接口
+
+### 1️⃣ 用户注册
+POST {{userService}}/api/v1/users/register
+Content-Type: application/json
+
+{
+  "username": "testuser123",
+  "email": "testuser123@example.com",
+  "password": "123456",
+  "phone": "13800138000"
+}
+
+### 2️⃣ 用户登录
+# @name userLogin
+POST {{userService}}/api/v1/users/login
+Content-Type: application/json
+
+{
+  "username": "testuser123",
+  "password": "123456"
+}
+
+### 3️⃣ 获取用户信息 (需要先登录获取token)
+
+GET {{userService}}/api/v1/users/profile
+Authorization: Bearer {{userLogin.response.body.data.token}}
+
+### 4️⃣ 获取商品列表
+GET {{productService}}/api/v1/products
+
+### 5️⃣ 获取商品详情
+GET {{productService}}/api/v1/products/1
+
+### 6️⃣ 创建订单 (需要认证)
+POST {{orderService}}/api/v1/orders
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.data.token}}
+
+{
+  "items": [
+    {
+      "product_id": 1,
+      "quantity": 2
+    }
+  ],
+  "address": "北京市朝阳区测试地址",
+  "phone": "13800138000",
+  "payment_type": "alipay",
+  "remark": "测试订单"
+}
+
+### 7️⃣ 获取订单列表 (需要认证)
+GET {{orderService}}/api/v1/orders
+Authorization: Bearer {{userLogin.response.body.data.token}}
+
+### ====================================
+### 额外测试用例
+### ====================================
+
+### 🔄 用户注册 - 重复用户名测试
+POST {{userService}}/api/v1/users/register
+Content-Type: application/json
+
+{
+  "username": "testuser123",
+  "email": "testuser456@example.com",
+  "password": "123456",
+  "phone": "13900139000"
+}
+
+### 🔄 用户登录 - 错误密码测试
+POST {{userService}}/api/v1/users/login
+Content-Type: application/json
+
+{
+  "username": "testuser123",
+  "password": "wrongpassword"
+}
+
+### 🔄 获取不存在的商品
+GET {{productService}}/api/v1/products/999
+
+### 🔄 无效token测试
+GET {{userService}}/api/v1/users/profile
+Authorization: Bearer invalid_token_here
+
+### 🔄 创建订单 - 无效商品ID
+POST {{orderService}}/api/v1/orders
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.data.token}}
+
+{
+  "items": [
+    {
+      "product_id": 999,
+      "quantity": 1
+    }
+  ],
+  "address": "测试地址",
+  "phone": "13800138000",
+  "payment_type": "alipay",
+  "remark": "无效商品测试"
+}
+
+### ====================================
+### 健康检查接口 (如果存在)
+### ====================================
+
+### Health Check - User Service
+GET {{userService}}/health
+
+### Health Check - Product Service
+GET {{productService}}/health
+
+### Health Check - Order Service
+GET {{orderService}}/health
+
+### ====================================
+### 批量测试场景
+### ====================================
+
+### 🎯 完整购物流程测试
+# 1. 注册新用户
+POST {{userService}}/api/v1/users/register
+Content-Type: application/json
+
+{
+  "username": "shopper001",
+  "email": "shopper001@example.com",
+  "password": "123456",
+  "phone": "13700137000"
+}
+
+### 2. 登录用户
+# @name shopperLogin
+POST {{userService}}/api/v1/users/login
+Content-Type: application/json
+
+{
+  "username": "shopper001",
+  "password": "123456"
+}
+
+### 3. 查看商品列表
+GET {{productService}}/api/v1/products
+
+### 4. 查看商品详情
+GET {{productService}}/api/v1/products/1
+
+### 5. 创建订单
+# @name createOrder
+POST {{orderService}}/api/v1/orders
+Content-Type: application/json
+Authorization: Bearer {{shopperLogin.response.body.data.token}}
+
+{
+  "items": [
+    {
+      "product_id": 1,
+      "quantity": 3
+    }
+  ],
+  "address": "上海市浦东新区购物测试地址123号",
+  "phone": "13700137000",
+  "payment_type": "wechat",
+  "remark": "完整流程测试订单"
+}
+
+### 6. 查看订单列表
+GET {{orderService}}/api/v1/orders
+Authorization: Bearer {{shopperLogin.response.body.data.token}}
+
+### 7. 获取用户信息确认
+GET {{userService}}/api/v1/users/profile
+Authorization: Bearer {{shopperLogin.response.body.data.token}}
